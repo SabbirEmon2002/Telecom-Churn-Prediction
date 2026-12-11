@@ -60,3 +60,5 @@ B. DSL, one-year contract, 65 per month, 24 months: 23% risk. Light follow-up be
 C. DSL with support, two-year contract, 60 months: 1% risk. Loyalty reward only.
 ## Recommended use
 Score customers monthly using the batch upload and contact high-risk ones first. This may reduce losses if offers keep customers; test offers on a small group, compare with a group without offers, and weigh the offer cost against revenue saved. Savings have not been measured yet.
+
+##App link : https://telecom-churn-prediction-lmiqntjmxuyybeeg56yvpc.streamlit.app/
