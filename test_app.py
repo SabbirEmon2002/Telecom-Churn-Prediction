@@ -29,6 +29,7 @@ def base(**change):
 
 def run_batch(text, fake_p=None):
     """Run the real app with `text` as the uploaded CSV. fake_p fixes the model probability for boundary tests."""
+    use_fake = fake_p is not None  # decided here, so the generated code never compares a number with "is not"
     code = f"""
 import io, runpy, joblib, numpy as np, streamlit as st
 upload, load = st.file_uploader, joblib.load
@@ -39,7 +40,7 @@ class Fixed:
     def predict(self, x): return np.array([int({fake_p!r} >= self.m.best_threshold_)] * len(x))
 st.cache_resource.clear()
 st.file_uploader = lambda *a, **k: io.StringIO({text!r})
-if {fake_p!r} is not None: joblib.load = lambda path: Fixed(load(path))
+if {use_fake!r}: joblib.load = lambda path: Fixed(load(path))
 try: runpy.run_path({APP!r}, run_name="__main__")
 finally:
     st.file_uploader, joblib.load = upload, load
