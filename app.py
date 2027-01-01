@@ -15,43 +15,48 @@ st.set_page_config(
     layout="wide"
 )
 
-NAVY, TEAL, BG, CARD = "#10233F", "#0E7C86", "#F2F6F8", "#FFFFFF"
-RED, AMBER, GREEN = "#D64545", "#D99100", "#1F8A5B"
+TEXT, TEAL, BG, CARD = "#E8F1FA", "#22C3C9", "#0A1220", "#132138"
+RED, AMBER, GREEN = "#FF6B6B", "#FFC247", "#3DDC97"
 
 for key, value in {
-    "base": "light", "primaryColor": TEAL, "backgroundColor": BG,
-    "secondaryBackgroundColor": "#E6EEF2", "textColor": NAVY,
+    "base": "dark", "primaryColor": TEAL, "backgroundColor": BG,
+    "secondaryBackgroundColor": "#1B2D4A", "textColor": TEXT,
 }.items():
     st._config.set_option("theme." + key, value)
 
 CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap');
-.stApp {background: BG; color: NAVY;}
+.stApp {background: BG; color: TEXT;}
 .stApp h1, .stApp h2, .stApp h3, .hero, .kpi, .result {font-family: 'Sora', sans-serif;}
 header[data-testid="stHeader"] {background: transparent;}
 .block-container {padding-top: 3.5rem; max-width: 1200px;}
-.hero {background: NAVY; border-radius: 20px; padding: 28px 32px; border-bottom: 6px solid TEAL;}
+.hero {background: linear-gradient(120deg, #16294A, #0E4A55); border-radius: 20px; padding: 28px 32px; border-bottom: 6px solid TEAL;}
 .hero h1 {color: #fff; margin: 0; padding: 0; font-size: 2.1rem;}
-.hero p {color: #BFD3E6; margin: 8px 0 0;}
+.hero p {color: #B9D4E8; margin: 8px 0 0;}
 .kpis {display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 16px 0;}
 .kpi {background: CARD; border-radius: 14px; padding: 16px 20px; border-left: 6px solid TEAL;}
-.kpi b {display: block; font-size: 1.7rem; color: NAVY;}
-.kpi span {color: #52667A; font-size: .9rem;}
+.kpi b {display: block; font-size: 1.7rem; color: TEXT;}
+.kpi span {color: #93A9C2; font-size: .9rem;}
 .stTabs [data-baseweb="tab-list"] {gap: 8px;}
 .stTabs button[role="tab"] {background: CARD; border-radius: 10px; padding: 6px 20px;}
 .stTabs button[role="tab"][aria-selected="true"] {background: TEAL;}
-.stTabs button[role="tab"][aria-selected="true"] p {color: #fff;}
+.stTabs button[role="tab"][aria-selected="true"] p {color: BG; font-weight: 600;}
 .stTabs [data-baseweb="tab-highlight"] {display: none;}
 [class*="st-key-panel"] {background: CARD; border-radius: 16px; padding: 18px; border-top: 5px solid TEAL;}
 .stButton button, .stDownloadButton button {border-radius: 10px; padding: .6rem 1.8rem; font-weight: 600;}
-.stButton button[kind="primary"] {background: TEAL; border-color: TEAL; width: 100%;}
-.stButton button[kind="primary"]:hover {background: NAVY; border-color: NAVY;}
+.stButton button[kind="primary"] {background: TEAL; border-color: TEAL; color: BG; width: 100%;}
+.stButton button[kind="primary"]:hover {background: #5FE0E4; border-color: #5FE0E4; color: BG;}
 [data-testid="stMetric"] {background: CARD; border-radius: 14px; padding: 16px 20px;}
 .result {background: CARD; border-radius: 16px; padding: 20px; margin-bottom: 12px;}
 .signal {display: flex; align-items: flex-end; gap: 6px; height: 90px;}
-.signal i {flex: 1; border-radius: 4px; background: #DCE5EB;}
+.signal i {flex: 1; border-radius: 4px; background: #263A59;}
+.panel {background: CARD; border-radius: 16px; padding: 18px 20px; margin-bottom: 16px;}
+.panel h4 {margin: 0 0 12px; padding: 0; font-family: 'Sora', sans-serif; color: TEXT;}
+.row {display: grid; grid-template-columns: minmax(110px, 38%) 1fr 52px; gap: 10px; align-items: center; margin: 10px 0; font-size: .9rem;}
+.track {background: #263A59; border-radius: 6px; height: 12px;}
+.track div {height: 12px; border-radius: 6px;}
 """
-for name, color in [("NAVY", NAVY), ("TEAL", TEAL), ("BG", BG), ("CARD", CARD)]:
+for name, color in [("TEXT", TEXT), ("RED", RED), ("TEAL", TEAL), ("BG", BG), ("CARD", CARD)]:
     CSS = CSS.replace(name, color)
 st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
 
@@ -238,26 +243,74 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-final = info["final"]
-cards = [
-    (f"{final['Recall']:.1%}", "Leavers correctly caught"),
-    (f"{final['Accuracy']:.1%}", "Overall accuracy"),
-    (f"{final['ROC_AUC']:.3f}", "ROC-AUC score"),
-    (f"{sum(map(sum, info['cm'])):,}", "Customers used for testing"),
-]
-st.markdown(
-    '<div class="kpis">' + "".join(
-        f'<div class="kpi"><b>{v}</b><span>{k}</span></div>' for v, k in cards
-    ) + "</div>",
-    unsafe_allow_html=True
-)
-
-t1, t2, t3, t4 = st.tabs([
+t0, t1, t2, t3, t4 = st.tabs([
+    "🏠 Dashboard",
     "🔍 Predict",
     "📂 Batch CSV",
     "📊 Model performance",
     "ℹ️ About"
 ])
+
+
+@st.cache_data
+def load_data():
+    return pd.read_csv(HERE / "original_dataset.csv")
+
+
+def kpi_cards(items):
+    return '<div class="kpis">' + "".join(
+        f'<div class="kpi" style="border-color:{c}"><b>{v}</b><span>{k}</span></div>'
+        for v, k, c in items
+    ) + "</div>"
+
+
+def rate_panel(title, rates):
+    rows = ""
+    for name, rate in rates.items():
+        color = RED if rate >= 0.4 else AMBER if rate >= 0.2 else GREEN
+        rows += (
+            f'<div class="row"><span>{name}</span>'
+            f'<div class="track"><div style="width:{rate:.0%};background:{color}"></div></div>'
+            f'<span>{rate:.0%}</span></div>'
+        )
+    return f'<div class="panel"><h4>{title}</h4>{rows}</div>'
+
+
+with t0:
+
+    data = load_data()
+    left = data["Churn"] == "Yes"
+    lost = data.loc[left, "MonthlyCharges"].sum()
+
+    st.markdown(
+        kpi_cards([
+            (f"{len(data):,}", "Total customers", TEAL),
+            (f"{left.sum():,}", "Customers who left", RED),
+            (f"{left.mean():.1%}", "Churn rate", AMBER),
+            (f"{lost:,.0f}", "Monthly charges of leavers", RED),
+        ]),
+        unsafe_allow_html=True
+    )
+
+    groups = pd.cut(
+        data["tenure"],
+        [-1, 12, 24, 48, 72],
+        labels=["0–12 months", "13–24 months", "25–48 months", "49–72 months"]
+    )
+
+    panels = [
+        ("Churn rate by contract", data["Contract"]),
+        ("Churn rate by internet service", data["InternetService"].replace("No", "No internet")),
+        ("Churn rate by time with company", groups),
+        ("Churn rate by payment method", data["PaymentMethod"]),
+    ]
+
+    for i, col in enumerate(st.columns(2)):
+        for title, group in panels[i::2]:
+            col.markdown(
+                rate_panel(title, left.groupby(group, observed=True).mean()),
+                unsafe_allow_html=True
+            )
 
 
 with t1:
