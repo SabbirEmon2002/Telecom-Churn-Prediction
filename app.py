@@ -1,4 +1,3 @@
-
 import json
 from pathlib import Path
 
@@ -8,8 +7,6 @@ import pandas as pd
 import streamlit as st
 
 
-
-
 HERE = Path(__file__).parent
 
 st.set_page_config(
@@ -17,6 +14,46 @@ st.set_page_config(
     page_icon="📡",
     layout="wide"
 )
+
+NAVY, TEAL, BG, CARD = "#10233F", "#0E7C86", "#F2F6F8", "#FFFFFF"
+RED, AMBER, GREEN = "#D64545", "#D99100", "#1F8A5B"
+
+for key, value in {
+    "base": "light", "primaryColor": TEAL, "backgroundColor": BG,
+    "secondaryBackgroundColor": "#E6EEF2", "textColor": NAVY,
+}.items():
+    st._config.set_option("theme." + key, value)
+
+CSS = """
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap');
+.stApp {background: BG; color: NAVY;}
+.stApp h1, .stApp h2, .stApp h3, .hero, .kpi, .result {font-family: 'Sora', sans-serif;}
+header[data-testid="stHeader"] {background: transparent;}
+.block-container {padding-top: 3.5rem; max-width: 1200px;}
+.hero {background: NAVY; border-radius: 20px; padding: 28px 32px; border-bottom: 6px solid TEAL;}
+.hero h1 {color: #fff; margin: 0; padding: 0; font-size: 2.1rem;}
+.hero p {color: #BFD3E6; margin: 8px 0 0;}
+.kpis {display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 16px 0;}
+.kpi {background: CARD; border-radius: 14px; padding: 16px 20px; border-left: 6px solid TEAL;}
+.kpi b {display: block; font-size: 1.7rem; color: NAVY;}
+.kpi span {color: #52667A; font-size: .9rem;}
+.stTabs [data-baseweb="tab-list"] {gap: 8px;}
+.stTabs button[role="tab"] {background: CARD; border-radius: 10px; padding: 6px 20px;}
+.stTabs button[role="tab"][aria-selected="true"] {background: TEAL;}
+.stTabs button[role="tab"][aria-selected="true"] p {color: #fff;}
+.stTabs [data-baseweb="tab-highlight"] {display: none;}
+[class*="st-key-panel"] {background: CARD; border-radius: 16px; padding: 18px; border-top: 5px solid TEAL;}
+.stButton button, .stDownloadButton button {border-radius: 10px; padding: .6rem 1.8rem; font-weight: 600;}
+.stButton button[kind="primary"] {background: TEAL; border-color: TEAL; width: 100%;}
+.stButton button[kind="primary"]:hover {background: NAVY; border-color: NAVY;}
+[data-testid="stMetric"] {background: CARD; border-radius: 14px; padding: 16px 20px;}
+.result {background: CARD; border-radius: 16px; padding: 20px; margin-bottom: 12px;}
+.signal {display: flex; align-items: flex-end; gap: 6px; height: 90px;}
+.signal i {flex: 1; border-radius: 4px; background: #DCE5EB;}
+"""
+for name, color in [("NAVY", NAVY), ("TEAL", TEAL), ("BG", BG), ("CARD", CARD)]:
+    CSS = CSS.replace(name, color)
+st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
 
 
 @st.cache_resource
@@ -54,8 +91,6 @@ ALLOWED = {
 }
 
 
-
-
 def level(p):
     if p >= 0.6:
         return "High"
@@ -65,10 +100,7 @@ def level(p):
         return "Low"
 
 
-
-
 def prepare(d):
-    """Clean an uploaded table. Returns (model input, list of problems)."""
 
     x = d[COLS].copy()
 
@@ -81,7 +113,6 @@ def prepare(d):
             str(i + 2) for i in x.index[mask][:10]
         )
 
-    # Validate categorical columns
     for c in CATS:
 
         x[c] = x[c].mask(
@@ -100,7 +131,6 @@ def prepare(d):
                 f"{', '.join(sorted(ALLOWED[c]))}"
             )
 
-    # Validate numerical columns
     blank = {}
 
     for k in NUM:
@@ -115,7 +145,6 @@ def prepare(d):
             errors="coerce"
         ).astype(float)
 
-    # Training rule: zero-tenure customers may have blank TotalCharges
     x.loc[
         blank["TotalCharges"] & (x["tenure"] == 0),
         "TotalCharges"
@@ -161,7 +190,6 @@ def prepare(d):
     return x, problems
 
 
-
 def actions(r, p):
 
     if level(p) == "Low":
@@ -204,21 +232,32 @@ def actions(r, p):
     ]
 
 
+st.markdown(
+    '<div class="hero"><h1>📡 ChurnGuard AI</h1>'
+    '<p>Find the customers likely to leave, and act before they do.</p></div>',
+    unsafe_allow_html=True
+)
 
-
-st.title("📡 ChurnGuard AI")
-
-st.caption(
-    "Telecom Customer Retention Intelligence System"
+final = info["final"]
+cards = [
+    (f"{final['Recall']:.1%}", "Leavers correctly caught"),
+    (f"{final['Accuracy']:.1%}", "Overall accuracy"),
+    (f"{final['ROC_AUC']:.3f}", "ROC-AUC score"),
+    (f"{sum(map(sum, info['cm'])):,}", "Customers used for testing"),
+]
+st.markdown(
+    '<div class="kpis">' + "".join(
+        f'<div class="kpi"><b>{v}</b><span>{k}</span></div>' for v, k in cards
+    ) + "</div>",
+    unsafe_allow_html=True
 )
 
 t1, t2, t3, t4 = st.tabs([
-    "Predict",
-    "Batch CSV",
-    "Model performance",
-    "About"
+    "🔍 Predict",
+    "📂 Batch CSV",
+    "📊 Model performance",
+    "ℹ️ About"
 ])
-
 
 
 with t1:
@@ -229,10 +268,9 @@ with t1:
 
     yn = ["No", "Yes"]
 
-    # Customer information
-    with c1:
+    with c1, st.container(key="panel1"):
 
-        st.subheader("Customer")
+        st.subheader("👤 Customer")
 
         r["gender"] = st.selectbox(
             "Gender",
@@ -260,10 +298,9 @@ with t1:
             2
         )
 
-    # Service information
-    with c2:
+    with c2, st.container(key="panel2"):
 
-        st.subheader("Services")
+        st.subheader("🌐 Services")
 
         r["PhoneService"] = st.selectbox(
             "Phone service",
@@ -296,10 +333,9 @@ with t1:
                 else ["No internet service"]
             )
 
-    # Billing information
-    with c3:
+    with c3, st.container(key="panel3"):
 
-        st.subheader("Billing")
+        st.subheader("💳 Billing")
 
         r["Contract"] = st.selectbox(
             "Contract",
@@ -362,7 +398,6 @@ with t1:
                 key="manual_total"
             )
 
-    # Individual prediction
     if st.button(
         "Predict Churn",
         type="primary"
@@ -395,12 +430,23 @@ with t1:
                     model.predict_proba(x)[0, 1]
                 )
 
+                color = {"High": RED, "Medium": AMBER, "Low": GREEN}[level(p)]
+                lit = max(1, round(p * 10))
+                bars = "".join(
+                    f'<i style="height:{(i + 1) * 10}%;'
+                    f'{"background:" + color if i < lit else ""}"></i>'
+                    for i in range(10)
+                )
+                st.markdown(
+                    f'<div class="result" style="border-left:8px solid {color}">'
+                    f'<div class="signal">{bars}</div></div>',
+                    unsafe_allow_html=True
+                )
+
                 st.metric(
                     "Churn probability",
                     f"{p:.1%}"
                 )
-
-                st.progress(p)
 
                 risk = level(p)
 
@@ -438,8 +484,6 @@ with t1:
                 st.error(
                     f"Prediction failed: {e}"
                 )
-
-
 
 
 with t2:
@@ -503,7 +547,6 @@ with t2:
                         d["ChurnProbability"].map(level)
                     )
 
-                    # Use the same tuned threshold as individual prediction
                     d["Prediction"] = np.where(
                         d["ChurnProbability"] >= CUT,
                         "Likely to Leave",
@@ -521,7 +564,8 @@ with t2:
                     )
 
                     st.bar_chart(
-                        d["Risk"].value_counts()
+                        d["Risk"].value_counts(),
+                        color=TEAL
                     )
 
                     st.download_button(
@@ -535,7 +579,6 @@ with t2:
             st.error(
                 f"Could not read this file: {e}"
             )
-
 
 
 with t3:
@@ -569,8 +612,6 @@ with t3:
             ]
         )
     )
-
-
 
 
 with t4:
