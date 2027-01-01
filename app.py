@@ -10,7 +10,7 @@ import streamlit as st
 HERE = Path(__file__).parent
 
 st.set_page_config(
-    page_title="ChurnGuard AI",
+    page_title="ChurnGuard",
     page_icon="📡",
     layout="wide"
 )
@@ -37,10 +37,8 @@ header[data-testid="stHeader"] {background: transparent;}
 .kpi {background: CARD; border-radius: 14px; padding: 16px 20px; border-left: 6px solid TEAL;}
 .kpi b {display: block; font-size: 1.7rem; color: TEXT;}
 .kpi span {color: #93A9C2; font-size: .9rem;}
-.stTabs [data-baseweb="tab-list"] {gap: 8px;}
-.stTabs button[role="tab"] {background: CARD; border-radius: 10px; padding: 6px 20px;}
-.stTabs button[role="tab"][aria-selected="true"] {background: TEAL;}
-.stTabs button[role="tab"][aria-selected="true"] p {color: BG; font-weight: 600;}
+.stTabs [role="tablist"] {gap: 8px;}
+.stTabs [data-testid="stTabHighlight"], .react-aria-SelectionIndicator {display: none;}
 .stTabs [data-baseweb="tab-highlight"] {display: none;}
 [class*="st-key-panel"] {background: CARD; border-radius: 16px; padding: 18px; border-top: 5px solid TEAL;}
 .stButton button, .stDownloadButton button {border-radius: 10px; padding: .6rem 1.8rem; font-weight: 600;}
@@ -55,6 +53,27 @@ header[data-testid="stHeader"] {background: transparent;}
 .row {display: grid; grid-template-columns: minmax(110px, 38%) 1fr 52px; gap: 10px; align-items: center; margin: 10px 0; font-size: .9rem;}
 .track {background: #263A59; border-radius: 6px; height: 12px;}
 .track div {height: 12px; border-radius: 6px;}
+[data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] *, [data-testid="stCheckbox"] *,
+[data-testid="stMarkdownContainer"] p, [data-testid="stMarkdownContainer"] li,
+[data-testid="stCaptionContainer"] *, [data-testid="stSliderTickBar"] *,
+[data-testid="stMetric"] *, [data-testid="stTable"] th, [data-testid="stTable"] td, .stApp h2, .stApp h3 {color: TEXT !important;}
+.hero p {color: #B9D4E8 !important;}
+.stTabs button[role="tab"] p, [data-testid="stTab"] p {color: TEXT !important;}
+.stTabs [role="tab"] {background: CARD; border-radius: 10px; padding: 6px 18px;}
+.stTabs [role="tab"][aria-selected="true"] {background: TEAL;}
+.stTabs [role="tab"][aria-selected="true"] p {color: BG !important; font-weight: 600;}
+[data-baseweb="select"] > div, [data-testid="stSelectbox"] div[role="group"],
+[data-testid="stNumberInputContainer"], [data-testid="stNumberInput"] input, [data-testid="stNumberInput"] button,
+[data-testid="stSelectbox"] input, [data-testid="stFileUploaderDropzone"] {background: #1B2D4A !important; color: TEXT !important; border-color: #33507A !important;}
+[data-testid="stSelectbox"] *, [data-testid="stFileUploader"] * {color: TEXT !important;}
+[data-testid="stSelectbox"] svg {fill: TEXT;}
+[data-testid="stNumberInput"] input:disabled {-webkit-text-fill-color: #93A9C2;}
+[data-baseweb="popover"] *, [data-testid="stSelectboxVirtualDropdown"], [role="listbox"], [role="option"] {background-color: #1B2D4A !important; color: TEXT !important;}
+[role="option"]:hover, [role="option"]:hover * {background-color: #2A4570 !important;}
+.stButton button, .stDownloadButton button, [data-testid="stFileUploader"] button {background: #1B2D4A !important; border: 1px solid TEAL !important;}
+.stButton button p, .stDownloadButton button p {color: TEXT !important;}
+.stButton button[kind="primary"] {background: TEAL !important;}
+.stButton button[kind="primary"] p {color: BG !important; font-weight: 600;}
 """
 for name, color in [("TEXT", TEXT), ("RED", RED), ("TEAL", TEAL), ("BG", BG), ("CARD", CARD)]:
     CSS = CSS.replace(name, color)
